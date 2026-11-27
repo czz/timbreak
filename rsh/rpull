@@ -1,0 +1,41 @@
+#!/bin/bash
+# rpull — scarica un file dal box usando il root (bypassa i permessi adb shell)
+#
+# uso:   rpull /data/misc/wifi/wpa_supplicant.conf [destinazione-locale]
+#        rpull /dev/block/mmcblk0p17 data.img        (immagini partizioni!)
+#
+# il trasporto e' adb (veloce); il root serve solo a copiare il file in
+# /data/local/tmp con permessi leggibili. Staging ripulito dopo il pull.
+
+# config: timbox.conf nel repo (../ o ./) oppure ~/.config/timbox.conf
+for cf in "$(dirname "$0")/../timbox.conf" "$(dirname "$0")/timbox.conf" "$HOME/.config/timbox.conf"; do
+  [ -f "$cf" ] && . "$cf" && break
+done
+: "${TIMBOX:?imposta TIMBOX — vedi timbox.conf.example}"
+D=$TIMBOX
+
+[ $# -lt 1 ] && { echo "uso: rpull <path-remoto> [dest-locale]"; exit 1; }
+SRC=$1
+DST=${2:-$(basename "$SRC")}
+STAGE=/data/local/tmp/.rsh-pull
+
+# root copia il file in staging leggibile da shell
+# canale: fifo /dev/amp/m (comandi lunghi OK); fallback shm SOLO via 9<>
+# non-troncante — MAI `>` (O_TRUNC = SIGBUS allocator; e >0x60 byte
+# corrompono la tabella blocchi).
+printf '!rm -f %s; toybox cp "%s" %s 2>/dev/null || cat "%s" > %s; chmod 644 %s\n' \
+    "$STAGE" "$SRC" "$STAGE" "$SRC" "$STAGE" "$STAGE" \
+    | timeout 15 adb -s "$D" shell 'if [ -p /dev/amp/m ];then cat >/dev/amp/m;else exec 9<>/dev/amp/shm;cat >&9;fi' 2>/dev/null
+
+# attesa copia (proporzionale: poll finche' esiste, max ~30s)
+ok=0
+for i in $(seq 1 30); do
+    adb -s "$D" shell "ls $STAGE >/dev/null 2>&1" && { ok=1; break; }
+    sleep 1
+done
+[ "$ok" = 1 ] || { echo "rpull: staging fallito (il file esiste? il root e' up?)"; exit 1; }
+
+adb -s "$D" pull "$STAGE" "$DST" 2>&1 | tail -1
+
+# cleanup staging (via root, cosi' vale anche per file grandi)
+printf '!rm -f %s\n' "$STAGE" | timeout 15 adb -s "$D" shell 'if [ -p /dev/amp/m ];then cat >/dev/amp/m;else exec 9<>/dev/amp/shm;cat >&9;fi' 2>/dev/null

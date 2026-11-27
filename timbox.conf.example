@@ -1,0 +1,9 @@
+# timbox.conf — configurazione locale del laboratorio.
+# copia in timbox.conf (gitignored) e adatta ai tuoi indirizzi,
+# oppure in ~/.config/timbox.conf perche' valga anche fuori dal repo.
+
+# device adb del box (host:porta)
+TIMBOX=192.168.1.115:5555
+
+# Shelly Plug che alimenta il box (per tethered/cycle.sh)
+TIMBOX_SHELLY=192.168.1.46

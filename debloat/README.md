@@ -1,0 +1,109 @@
+# debloat — sblocco software del TIM Box
+
+Debloat del TIM Box (Technicolor UZW4010TIM, Android 8.0) e sostituzione
+del launcher TIM con un launcher a scelta come HOME.
+
+Richiede: `adb` sul box + root daemon attivo con fifo (`../rsh/`).
+
+## File
+
+| File | Ruolo |
+|---|---|
+| `xml-surgery.py` | edit di `package-restrictions.xml`: disable foglie + launcher HOME |
+| `apply-xml-surgery.sh` | pull → edit → push → verifica read-back → reboot immediato |
+| `debloat.sh` | entry point: delega ad apply-xml-surgery.sh |
+
+## Uso
+
+```
+./debloat.sh                                    # HOME = movian (default)
+./debloat.sh org.example.tvhome/.MainActivity   # HOME = altro launcher
+```
+
+La chirurgia e' testabile offline senza toccare il box:
+
+```
+python3 xml-surgery.py pr.xml out.xml [launcher]   # exit 1 se un target non matcha
+```
+
+## Cosa fa la chirurgia XML
+
+`/data/system/users/0/package-restrictions.xml` persiste per ogni
+pacchetto lo stato enabled/disabled e le preferred-activities.
+Un solo edit atomico, un solo reboot:
+
+1. **`enabled="3"`** (disabled-user persistente) su 17 foglie:
+   telemetria TIM (`timvision.telemetry/upgrade`), gestione remota
+   carrier (`com.movenda.*`, `com.technicolor.*ota*` — anti-unroot),
+   cluster `it.telecomitalia.*` (tutti e 7 insieme — mai parziale),
+   foglie partner (`dazn`, `hayu`, `figc`). I pacchetti Google restano
+   per scelta.
+2. **HOME → launcher a scelta**: enable del componente HOME se serve
+   (alias disabled-by-default come `.HomeLauncher` di movian) +
+   preferred-activity HOME — il sistema risolve HOME direttamente
+   senza chooser
+
+`apply-xml-surgery.sh` verifica il read-back prima del reboot: se il
+file sul box non corrisponde all'edit, NESSUN reboot e sistema intatto.
+
+## Cosa NON fa — e perche'
+
+**Niente uninstall, per design.** Tecnicamente i pacchetti si potrebbero
+disinstallare (`pm uninstall`) o cancellare (`rm` su /data/app) — ma il
+disable ottiene lo stesso risultato pratico a rischio zero:
+
+| | disable (questo tool) | uninstall/delete |
+|---|---|---|
+| RAM/CPU/avvio boot | zero | zero |
+| spazio liberato | zero | ~zero comunque: le copie base in `/system/priv-app` restano (partizione read-only) |
+| revert | `pm enable <pkg>`, istantaneo | reinstallazione manuale, dati persi |
+| rischio brick | nullo | reale — vedi sotto |
+
+I dettagli:
+
+- **NIENTE `pm uninstall`, NIENTE `rm -rf /data/app`**: la cancellazione
+  fisica delle copie aggiornate delle priv-app e' IRREVERSIBILE — le app
+  ricadono sulle versioni vecchie di /system, incompatibili coi dati
+  esistenti, crash-loop al boot, tempesta binder su system_server,
+  factory reset (successo il 27 nov). `enabled="3"` ha lo stesso
+  effetto pratico ed e' reversibile.
+- Le app di sistema vivono in `/system/priv-app` (read-only + verity):
+  cancellarle davvero richiede repack e flash della system image —
+  un progetto a parte, non un debloat.
+- Il cluster `it.telecomitalia.*` ha dipendenze incrociate: rimozioni
+  parziali lasciano client orfani in crash-loop.
+
+**Se volete disinstallare lo stesso: a vostro rischio.** Non e' supportato,
+non serve a niente in piu', e la strada del factory reset e' gia' stata
+percorsa una volta.
+- **`timvision.launcher` NON si disabilita a package-level**: contiene
+  il player TV (`com.canal.ui.tv.TvMainActivity`) e i middleware —
+  la TV live morirebbe. La sua UI e' gia' morta via disabled-components
+  su `BoxMainActivity`, che e' tutto il risparmio che serve.
+
+## Lezioni (errori gia' pagati una volta)
+
+- **`com.android.providers.contacts` NON si rimuove**: il servizio
+  Bluetooth PBAP registra un content observer su `com.android.contacts`;
+  senza, `AdapterService` crasha in loop → BT morto + tempesta binder →
+  freeze del box in 10-40 minuti. Stessa cautela per `providers.calendar`.
+- I crash-loop di servizi di sistema esauriscono il binder vma di
+  system_server — il danno NON guarisce a caldo, serve un boot pulito.
+- Il cluster `it.telecomitalia.*` si binda a vicenda: disabilitarne
+  una parte lascia le altre in crash-loop. O tutti e 7 o nessuno.
+- Il PackageManager riscrive `package-restrictions.xml` a ogni evento:
+  dopo il deploy reboot IMMEDIATO, niente operazioni pm in mezzo.
+
+## Movian come launcher
+
+L'APK `movian-go.apk` (release GitHub czz/movian-go) ha gia' a bordo:
+
+- activity-alias `.HomeLauncher` (HOME/DEFAULT, disabled di default —
+  la chirurgia lo abilita)
+- `HomeKeyService` — accessibility service che consuma il tasto HOME
+  prima del sistema; va abilitato in settings secure:
+  `settings put secure enabled_accessibility_services com.moviango.mediaplayer/com.moviango.mediaplayer.HomeKeyService`
+  e `settings put secure accessibility_enabled 1`
+
+Se movian manca o crasha, resta `com.android.tv.settings.system.FallbackHome`
+(AOSP emergency home) come ultima spiaggia — il box non resta senza UI.

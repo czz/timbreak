@@ -1,0 +1,8 @@
+untethered/build/
+*.idsig
+tethered/credr
+tethered/ghn3
+tethered/dbhook.so
+tethered/rcmd-multi
+timbox.conf
+debloat/pr*.xml

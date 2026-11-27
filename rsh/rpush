@@ -1,0 +1,30 @@
+#!/bin/bash
+# rpush — carica un file sul box in una posizione qualsiasi usando il root
+#
+# uso:   rpush localfile /data/local/tmp/payload
+#        rpush su-binary /data/xbin/su
+#
+# il trasporto e' adb push in /data/local/tmp (shell puo' scrivere li');
+# poi il root sposta il file nella destinazione finale con i permessi
+# della directory target. ATTENZIONE: /system e' dm-verity — le scritture
+# non sopravvivono / non sono possibili senza disabilitare verity.
+
+# config: timbox.conf nel repo (../ o ./) oppure ~/.config/timbox.conf
+for cf in "$(dirname "$0")/../timbox.conf" "$(dirname "$0")/timbox.conf" "$HOME/.config/timbox.conf"; do
+  [ -f "$cf" ] && . "$cf" && break
+done
+: "${TIMBOX:?imposta TIMBOX — vedi timbox.conf.example}"
+D=$TIMBOX
+
+[ $# -lt 2 ] && { echo "uso: rpush <file-locale> <dest-remota>"; exit 1; }
+SRC=$1
+DST=$2
+STAGE=/data/local/tmp/.rsh-push
+
+adb -s "$D" push "$SRC" "$STAGE" 2>&1 | tail -1 || exit 1
+
+# root sposta dalla staging alla destinazione, preservando modo se eseguibile
+# canale: fifo /dev/amp/m; fallback shm via 9<> non-troncante — MAI `>`
+printf '!toybox mv %s "%s" 2>/dev/null || cat %s > "%s"; chmod 644 "%s"; echo done\n' \
+    "$STAGE" "$DST" "$STAGE" "$DST" "$DST" \
+    | timeout 15 adb -s "$D" shell 'if [ -p /dev/amp/m ];then cat >/dev/amp/m;else exec 9<>/dev/amp/shm;cat >&9;fi;sleep 2;cat /dev/amp/o' 2>/dev/null | sed '/^END$/d'

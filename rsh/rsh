@@ -1,0 +1,37 @@
+#!/bin/bash
+# rsh — root shell TIM Box (mailbox /dev/amp/shm -> /dev/amp/o)
+#
+# uso:   rsh id              un comando, output a stdout
+#        rsh 'ls /data'      comandi con spazi vanno tra apici
+#        rsh                 modalita' interattiva (exit per uscire)
+#
+# il comando viaggia via stdin -> zero problemi di quoting/escape.
+# device: $TIMBOX — da timbox.conf o env
+
+# config: timbox.conf nel repo (../ o ./) oppure ~/.config/timbox.conf
+for cf in "$(dirname "$0")/../timbox.conf" "$(dirname "$0")/timbox.conf" "$HOME/.config/timbox.conf"; do
+  [ -f "$cf" ] && . "$cf" && break
+done
+: "${TIMBOX:?imposta TIMBOX — vedi timbox.conf.example}"
+D=$TIMBOX
+
+run() {
+    # $1 = comando; output senza la riga END
+    # Canale primario: fifo /dev/amp/m (read bloccante, zero spin).
+    # Fallback: shm via `9<>` — MAI `>` su /dev/amp/shm: O_TRUNC restringe
+    # l'arena condivisa e ampservice va in SIGBUS al primo accesso oltre
+    # la size. `9<>` scrive a offset 0 senza troncare.
+    printf '!%s\n' "$1" | timeout 15 adb -s "$D" shell 'if [ -p /dev/amp/m ];then cat >/dev/amp/m;else exec 9<>/dev/amp/shm;cat >&9;fi;sleep 2;cat /dev/amp/o' 2>/dev/null | sed '/^END$/d'
+}
+
+if [ $# -eq 0 ]; then
+    echo "rsh interattivo su $D — 'exit' per uscire"
+    while read -r -p "rsh# " c; do
+        [ "$c" = exit ] && break
+        [ -z "$c" ] && continue
+        run "$c"
+    done
+    exit 0
+fi
+
+run "$*"
