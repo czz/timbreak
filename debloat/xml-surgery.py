@@ -78,16 +78,21 @@ else:
     fails.append('preferred-activities')
 
 # --- 3. foglie da disabilitare (enabled="3") ---------------------------
-#  - timvision.telemetry/upgrade: telemetria e auto-update carrier
+#  - timvision.upgrade:          auto-update carrier
 #  - movenda/technicolor.ota:    gestione remota carrier (anti-unroot)
 #  - telecomitalia cluster:      accoppiati — o TUTTI o nessuno (qui: tutti)
 #  - dazn/hayu/figc:             foglie content-partner preinstallate
 # I pacchetti Google restano per scelta (printspooler, tvtutorials,
 # partnersetup, onetimeinitializer, play.games, feedback).
 # NON includere MAI: timvision.launcher (player TV + middleware),
-# com.android.providers.contacts/calendar (BT PBAP crash-loop).
+# com.android.providers.contacts/calendar (BT PBAP crash-loop),
+# timvision.telemetry: NON e' una foglia — dtvscan.project scrive le sue
+# "traps" con insert() nuda sul provider content://timvision.telemetry/traps
+# come PRIMA istruzione di startScan() (zero try/catch in TrapSender):
+# con il package disabled il provider manca, l'eccezione uccide la
+# scansione canali prima che parta. Verificato sullo smali il 28 nov.
 DISABLE = [
-    'timvision.telemetry', 'timvision.upgrade',
+    'timvision.upgrade',
     'com.movenda.omadm.tv', 'com.movenda.p4mcore',
     'com.technicolor.ota', 'com.technicolor.app.ota', 'com.technicolor.checkota',
     'it.telecomitalia.accountmanager', 'it.telecomitalia.linemanager',

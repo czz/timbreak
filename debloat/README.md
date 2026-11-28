@@ -32,12 +32,13 @@ python3 xml-surgery.py pr.xml out.xml [launcher]   # exit 1 se un target non mat
 pacchetto lo stato enabled/disabled e le preferred-activities.
 Un solo edit atomico, un solo reboot:
 
-1. **`enabled="3"`** (disabled-user persistente) su 17 foglie:
-   telemetria TIM (`timvision.telemetry/upgrade`), gestione remota
+1. **`enabled="3"`** (disabled-user persistente) su 16 foglie:
+   auto-update TIM (`timvision.upgrade`), gestione remota
    carrier (`com.movenda.*`, `com.technicolor.*ota*` — anti-unroot),
    cluster `it.telecomitalia.*` (tutti e 7 insieme — mai parziale),
    foglie partner (`dazn`, `hayu`, `figc`). I pacchetti Google restano
-   per scelta.
+   per scelta. **`timvision.telemetry` NON si disabilita**: rompe la
+   scansione canali — vedi Lezioni.
 2. **HOME → launcher a scelta**: enable del componente HOME se serve
    (alias disabled-by-default come `.HomeLauncher` di movian) +
    preferred-activity HOME — il sistema risolve HOME direttamente
@@ -83,6 +84,14 @@ percorsa una volta.
 
 ## Lezioni (errori gia' pagati una volta)
 
+- **`timvision.telemetry` NON si disabilita — rompe la scansione canali**
+  (verificato sullo smali, 28 nov): `dtvscan.project` scrive le sue
+  "traps" con `ContentResolver.insert("content://timvision.telemetry/traps")`
+  come PRIMA istruzione di `startScan()` — zero try/catch in tutto
+  `TrapSender`. Col package disabled il provider non esiste, l'insert
+  lancia `IllegalArgumentException` e la scansione muore prima di
+  toccare il tuner. Stesso hook in scan completata/fallita/annullata.
+  Non e' una foglia: e' un hard-dependency del flusso di scansione.
 - **`com.android.providers.contacts` NON si rimuove**: il servizio
   Bluetooth PBAP registra un content observer su `com.android.contacts`;
   senza, `AdapterService` crasha in loop → BT morto + tempesta binder →
