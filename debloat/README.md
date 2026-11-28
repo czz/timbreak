@@ -103,6 +103,38 @@ percorsa una volta.
 - Il PackageManager riscrive `package-restrictions.xml` a ogni evento:
   dopo il deploy reboot IMMEDIATO, niente operazioni pm in mezzo.
 
+## Telemetria attiva ma muta: filtraggio egress (opzionale)
+
+`timvision.telemetry` deve restare enabled per la scansione canali, ma
+si puo' impedire che i dati escano: il provider vive, le trap si
+accumulano nel buffer Room locale, gli upload falliscono.
+
+Endpoint da bloccare (analisi del dex, 28 nov):
+
+| host | ruolo |
+|---|---|
+| `DS-Telemetry-HUB.azure-devices.net` | collector principale — Azure IoT Hub TIM (MQTT :8883, HTTPS :443) |
+| `api.ipify.org` | rilevamento IP pubblico |
+| `app-measurement.com` | Google Analytics measurement protocol |
+| `firebaseinstallations.googleapis.com`, `firebase-settings.crashlytics.com` | Firebase/Crashlytics (opzionale — usati anche da altre app) |
+
+Metodi, in ordine di preferenza:
+
+1. **DNS filter sul router/firewall** (Pi-hole, AdGuard, regole DNS del
+   router): sinkhole dei domini sopra. Robusto — gli IP cloud di Azure
+   ruotano, il dominio no.
+2. **iptables sul box** (root): meno robusto per i domini cloud
+   (IP variabili), efficace per il traffico IoT Hub sulla porta MQTT:
+   ```
+   iptables -I OUTPUT -p tcp --dport 8883 -j DROP
+   ```
+   Nota: le regole non sopravvivono al reboot — servirebbe re-apply
+   via root mailbox a ogni boot.
+
+Le trap restano nel buffer Room locale del box — esiste un meccanismo
+di cleanup (`it.telecomitalia.action.EXEC_TELEMETRY_CLEAN` nel dex);
+la dimensione reale del buffer non e' stata verificata.
+
 ## Movian come launcher
 
 L'APK `movian-go.apk` (release GitHub czz/movian-go) ha gia' a bordo:
