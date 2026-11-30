@@ -97,6 +97,19 @@ cd dumper
 ./dumpparts.sh 192.168.1.115:5555 p7 p8    # solo boot+system
 ```
 
+## tvfix/
+
+`tvfix.sh` — flippa la ownership dei canali DVB nel db del TvProvider
+da `com.technicolor.android.dtvinput` a movian, che così legge l'intera
+lista canali. Deploy verificato + restart reale del provider (pid check).
+Da rilanciare dopo ogni scansione canali. Vedi `tvfix/README.md`.
+
+```sh
+cd tvfix
+./tvfix.sh                       # box da ../timbox.conf
+./tvfix.sh 192.168.1.27:5555     # device esplicito
+```
+
 ## Indirizzi kernel (misurati sul device — ground truth)
 
 ```
