@@ -100,9 +100,11 @@ cd dumper
 ## tvfix/
 
 `tvfix.sh` — flippa la ownership dei canali DVB nel db del TvProvider
-da `com.technicolor.android.dtvinput` a movian, che così legge l'intera
-lista canali. Deploy verificato + restart reale del provider (pid check).
-Da rilanciare dopo ogni scansione canali. Vedi `tvfix/README.md`.
+da `com.technicolor.android.dtvinput` a un package a scelta (default
+movian — vale per qualunque player che legga il TvProvider), che così
+legge l'intera lista canali. Deploy verificato + restart reale del
+provider (pid check). Da rilanciare dopo ogni scansione canali.
+Vedi `tvfix/README.md`.
 
 ```sh
 cd tvfix

@@ -1,11 +1,19 @@
-# tvfix — canali DVB leggibili da movian
+# tvfix — canali DVB leggibili dalle app
 
 Il box scrive i canali della scansione DVB in TvContract con
 `package_name=com.technicolor.android.dtvinput` e `searchable=0` —
 invisibili a qualunque app non privilegiata. TvProvider serve però sempre
 le righe al proprietario senza permessi: tvfix riscrive il `package_name`
-delle righe DVB assegnandole a movian, che così legge l'intera lista
-canali subito.
+delle righe DVB assegnandole all'app scelta, che così legge l'intera
+lista canali subito.
+
+**Non è specifico per movian**: l'owner può essere qualunque package
+installato — movian (`com.moviango.mediaplayer`) è solo il default.
+Vale per qualunque player che legga i canali dal TvProvider (Live
+Channels, alternative IPTV/DTV, app proprie): basta passare il package
+name come secondo argomento. Attenzione però: un solo proprietario alla
+volta — l'ultima esecuzione vince, e le app non-proprietarie tornano a
+non vedere nulla.
 
 Funziona identico su UZW4010TIM e DWT765TI (stesso firmware userspace).
 

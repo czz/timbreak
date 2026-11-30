@@ -1,11 +1,13 @@
 #!/bin/bash
-# tvfix.sh — rende i canali DVB del TvProvider leggibili da movian.
+# tvfix.sh — rende i canali DVB del TvProvider leggibili da un'app a scelta.
 #
 # Il box TIM scrive i canali della scansione in TvContract con
 # package_name=com.technicolor.android.dtvinput e searchable=0 —
 # invisibili a qualunque app non privilegiata. Questo script flippa
-# la ownership a movian: il provider serve sempre le righe al
-# proprietario senza permessi, quindi movian legge tutto subito.
+# la ownership al package passato come argomento (default movian):
+# il provider serve sempre le righe al proprietario senza permessi,
+# quindi l'app proprietaria legge tutto subito. Vale per qualunque
+# player che usi il TvProvider — un solo owner alla volta.
 #
 # Da rilanciare dopo OGNI scansione canali (la scan riscrive le righe).
 # Richiede: root daemon attivo (fifo /dev/amp/m) + python3 locale.
