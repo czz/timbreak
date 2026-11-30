@@ -64,13 +64,24 @@ EOF
 #    a servire il database che aveva in memoria — quindi il restart va
 #    verificato sul serio confrontando il pid prima/dopo. Mai fidarsi
 #    di un echo di comodo: se il pid non cambia, il fix non e' attivo.
+
+# uid del provider letto dal box — MAI hardcoded: gli uid di sistema
+# sono assegnati in ordine di scansione al primo boot e differiscono
+# tra modelli/firmware (uzw4010tim: 10037, dwt765ti: 10002 — bug
+# vissuto: chown al uid sbagliato -> provider crash-loop -> RescueParty)
+PUID=$($D shell dumpsys package com.android.providers.tv 2>/dev/null | grep -m1 'userId=' | tr -d ' ' | cut -d= -f2)
+case "$PUID" in
+  ''|*[!0-9]*) echo "ERRORE: impossibile leggere l'uid di providers.tv dal box"; rm -f $TMP $TMP-wal $TMP-shm; exit 1 ;;
+esac
+echo "uid providers.tv: $PUID"
+
 $D push $TMP /data/local/tmp/tvnew.db >/dev/null 2>&1 || { echo "ERRORE: push fallito"; exit 1; }
 
 OLDPID=$($D shell ps -A 2>/dev/null | grep providers.tv | awk '{print $2}' | head -1)
 echo "provider pid attuale: ${OLDPID:-non trovato}"
 
 # deploy con catena && : se un passo fallisce DEPLOY-OK non arriva
-rsh "cp /data/local/tmp/tvnew.db $DB && rm -f $DB-wal $DB-shm && chown u0_a37:u0_a37 $DB && chmod 660 $DB && echo DEPLOY-OK" 2>/dev/null | grep -q DEPLOY-OK \
+rsh "cp /data/local/tmp/tvnew.db $DB && rm -f $DB-wal $DB-shm && chown $PUID:$PUID $DB && chmod 660 $DB && echo DEPLOY-OK" 2>/dev/null | grep -q DEPLOY-OK \
   || { echo "ERRORE nel deploy del db — verificare rsh/fifo"; rm -f $TMP $TMP-wal $TMP-shm; exit 1; }
 echo "db installato"
 

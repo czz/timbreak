@@ -62,7 +62,12 @@ cambia, lo script esce con errore esplicito invece di dichiarare successo.
 
 - le 9 righe Google promotional/preview nel db non vengono toccate:
   il flip riguarda solo le righe del scan DVB Technicolor
-- il db vive in `/data/data/com.android.providers.tv/databases/tv.db`,
-  owned da `u0_a37` — il deploy ripristina owner e permessi (660)
+- il db vive in `/data/data/com.android.providers.tv/databases/tv.db` —
+  il deploy ripristina owner e permessi (660). L'uid del provider NON
+  e' hardcoded: viene letto live dal box con `dumpsys package` perche'
+  gli uid di sistema sono assegnati in ordine di scansione al primo
+  boot e differiscono tra modelli/firmware (uzw4010tim: 10037,
+  dwt765ti: 10002 — un chown al uid sbagliato manda il provider in
+  crash-loop e RescueParty propone il factory reset)
 - il fix non è persistente rispetto a una nuova scansione, ma sopravvive
   ai reboot (il db è su disco)
