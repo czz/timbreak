@@ -7,10 +7,13 @@
 # il trasporto e' adb (veloce); il root serve solo a copiare il file in
 # /data/local/tmp con permessi leggibili. Staging ripulito dopo il pull.
 
-# config: timbox.conf nel repo (../ o ./) oppure ~/.config/timbox.conf
-for cf in "$(dirname "$0")/../timbox.conf" "$(dirname "$0")/timbox.conf" "$HOME/.config/timbox.conf"; do
-  [ -f "$cf" ] && . "$cf" && break
-done
+# config: $TIMBOX env vince sempre; timbox.conf (../ o ./) oppure
+# ~/.config/timbox.conf sono solo il default quando TIMBOX non e' settata.
+if [ -z "$TIMBOX" ]; then
+  for cf in "$(dirname "$0")/../timbox.conf" "$(dirname "$0")/timbox.conf" "$HOME/.config/timbox.conf"; do
+    [ -f "$cf" ] && . "$cf" && break
+  done
+fi
 : "${TIMBOX:?imposta TIMBOX — vedi timbox.conf.example}"
 D=$TIMBOX
 

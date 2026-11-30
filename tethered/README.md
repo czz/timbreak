@@ -1,11 +1,19 @@
 # TIM Box — Root tethered deterministico
 
-Root completo su Technicolor UZW4010TIM (arm64, kernel 4.9.96, KASLR off,
-SELinux enforcing): **uid=0 + dominio `u:r:dumpstate:s0`** su un processo
-controllato, riproducibile a ogni boot. dumpstate = `dac_override`,
-`sys_ptrace`, `syslog`, rw completo su `shell_data_file`, `execute_no_trans`
-su `system_file`/`toolbox_exec` — SELinux resta enforcing ma questo dominio
-passa ovunque serva.
+Root completo su Technicolor UZW4010TIM e DWT765TI "skipper" (arm64,
+kernel 4.9.96, KASLR off, SELinux enforcing): **uid=0 + dominio
+`u:r:dumpstate:s0`** su un processo controllato, riproducibile a ogni boot.
+dumpstate = `dac_override`, `sys_ptrace`, `syslog`, rw completo su
+`shell_data_file`, `execute_no_trans` su `system_file`/`toolbox_exec` —
+SELinux resta enforcing ma questo dominio passa ovunque serva.
+
+**Portabilità verificata**: i due modelli montano kernel compilati dallo
+stesso identico tree — i vmlinux estratti dai boot.img differiscono solo
+nella stringa di timestamp di build (158 byte su 18.5MB), le tabelle dei
+simboli sono identiche (83.474 simboli) e l'indirizzo fisico di caricamento
+coincide. libc/libampclient/libOSAL sono byte-identiche e gli eventi kmem
+tracing esistono su entrambi. Tutti gli indirizzi e le primitive di questa
+catena valgono quindi 1:1 anche sul dwt765ti.
 
 Tethered: la primitiva è runtime-only, non lascia nulla su disco. Ogni boot
 richiede fire + run. La persistenza untethered è realizzata dall'APK in

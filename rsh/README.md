@@ -43,6 +43,17 @@ rsh                       # interattivo: prompt rsh#, exit per uscire
 
 Device di default `192.168.1.115:5555`, override con `TIMBOX=ip:port`.
 
+Risoluzione del device (identica in rsh/rpull/rpush, vale per tutti i
+comandi qui sopra): **`$TIMBOX` nell'ambiente vince sempre**; altrimenti
+viene letto il primo `timbox.conf` trovato in `../`, `./` o
+`~/.config/timbox.conf`. Quindi per puntare un altro box (es. il
+dwt765ti) basta il prefisso env, senza toccare il conf condiviso:
+
+```sh
+TIMBOX=192.168.1.27:5555 rsh id
+TIMBOX=192.168.1.27:5555 rpull /dev/block/mmcblk0p7 boot-skipper.img
+```
+
 ## rpull — scaricare file con accesso root
 
 ```sh
