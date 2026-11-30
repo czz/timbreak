@@ -1,7 +1,8 @@
 # debloat — sblocco software del TIM Box
 
-Debloat del TIM Box (Technicolor UZW4010TIM, Android 8.0) e sostituzione
-del launcher TIM con un launcher a scelta come HOME.
+Debloat del TIM Box (Technicolor UZW4010TIM e DWT765TI "skipper",
+Android 8.0 — inventario pacchetti identico) e sostituzione del launcher
+TIM con un launcher a scelta come HOME.
 
 Richiede: `adb` sul box + root daemon attivo con fifo (`../rsh/`).
 
@@ -43,6 +44,12 @@ Un solo edit atomico, un solo reboot:
    (alias disabled-by-default come `.HomeLauncher` di movian) +
    preferred-activity HOME — il sistema risolve HOME direttamente
    senza chooser
+3. **`BoxMainActivity` in disabled-components** di `timvision.launcher`:
+   la UI TIM muore. Necessario su ogni box — anche con la HOME preferita
+   altrove il componente verrebbe comunque avviato al boot e prenderebbe
+   il focus (verificato su dwt765ti). Solo `BoxMainActivity`:
+   `TvMainActivity` resta enabled — il player TV resta lanciabile —
+   e i middleware sono componenti separati, non toccati.
 
 `apply-xml-surgery.sh` verifica il read-back prima del reboot: se il
 file sul box non corrisponde all'edit, NESSUN reboot e sistema intatto.
@@ -79,8 +86,8 @@ non serve a niente in piu', e la strada del factory reset e' gia' stata
 percorsa una volta.
 - **`timvision.launcher` NON si disabilita a package-level**: contiene
   il player TV (`com.canal.ui.tv.TvMainActivity`) e i middleware —
-  la TV live morirebbe. La sua UI e' gia' morta via disabled-components
-  su `BoxMainActivity`, che e' tutto il risparmio che serve.
+  la TV live morirebbe. La chirurgia disabilita solo il componente
+  `BoxMainActivity` (la UI), che e' tutto il risparmio che serve.
 
 ## Lezioni (errori gia' pagati una volta)
 

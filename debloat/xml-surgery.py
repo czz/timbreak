@@ -77,6 +77,30 @@ else:
     print("preferred-activities: blocco esistente con altra HOME — edit manuale necessario")
     fails.append('preferred-activities')
 
+# --- 2b. BoxMainActivity disabled — la UI TIM deve morire ---------------
+# Su un box fresco BoxMainActivity NON e' in disabled-components e riparte
+# al boot anche con la HOME preferita altrove (focus verificato su
+# dwt765ti). Va disabilitato esplicitamente. Solo BoxMainActivity:
+# TvMainActivity resta enabled — il player TV resta lanciabile, e i
+# middleware sono componenti separati. Enabled=3 sul package ucciderebbe
+# tutto (player + middleware) — mai farlo.
+BOXACT = 'com.canal.box.ui.boot.BoxMainActivity'
+m = re.search(r'(<pkg name="timvision\.launcher"[^>]*>)(.*?)(\n    </pkg>)', data, re.S)
+if not m:
+    print("timvision.launcher: pkg NON TROVATO")
+    fails.append('timvision.launcher')
+elif re.search(r'<item name="%s" />' % re.escape(BOXACT), m.group(2)):
+    print("timvision.launcher: BoxMainActivity gia' disabled — no-op")
+else:
+    body = m.group(2)
+    item = '\n            <item name="%s" />' % BOXACT
+    if '<disabled-components>' in body:
+        body = body.replace('<disabled-components>', '<disabled-components>' + item, 1)
+    else:
+        body = body + '\n        <disabled-components>' + item + '\n        </disabled-components>'
+    data = data[:m.start()] + m.group(1) + body + m.group(3) + data[m.end():]
+    print("timvision.launcher: BoxMainActivity -> disabled-components")
+
 # --- 3. foglie da disabilitare (enabled="3") ---------------------------
 #  - timvision.upgrade:          auto-update carrier
 #  - movenda/technicolor.ota:    gestione remota carrier (anti-unroot)
