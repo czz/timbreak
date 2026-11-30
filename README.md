@@ -1,10 +1,25 @@
-# timbreak — root su TIM Box (Technicolor UZW4010TIM)
+# timbreak — root su TIM Box (Technicolor UZW4010TIM / DWT765TI)
 
 <p align="center"><img src="timbreak.jpg" width="480"></p>
 
 Root completo sul decoder TIM Box (armv7 userspace / kernel arm64 4.9.96,
 Android 8.0 API26, SELinux enforcing, KASLR off) **senza toccare partizioni
 firmate né dm-verity**. Due modalità complementari:
+
+## Dispositivi supportati
+
+| device | model | kernel | stato |
+|---|---|---|---|
+| TIM Box | UZW4010TIM | 4.9.96 build Apr 12 2022 | verificato stabile |
+| "skipper" | DWT765TI | 4.9.96 build Apr 21 2022 | verificato — exploit identico, zero modifiche |
+
+La piattaforma Technicolor/TIM è condivisa: libc, libampclient, libOSAL e
+l'intero userspace vendor risultano byte-identici tra i due modelli, e gli
+offset kernel usati dal plant (`init_uts_ns`, `selinux_enforcing`,
+`audit_enabled`) coincidono esattamente — verificati contro il vmlinux
+estratto dal boot dump di entrambi i dispositivi. La chain untethered è
+stata provata end-to-end sul DWT765TI: boot → demone root → permissive →
+fifo, stabile oltre la finestra critica (~11 min).
 
 | | tethered | untethered |
 |---|---|---|
@@ -67,6 +82,20 @@ APK (`timroot.apk`, package `x.y`) con receiver `BOOT_COMPLETED`:
    `/dev/amp/m` (read bloccante) → `/dev/amp/o`; client: `rsh/rsh`
 
 Vedi `untethered/README.md` per architettura, indirizzi kernel e limiti noti.
+
+## dumper/
+
+`dumpparts.sh` — dump delle partizioni via fifo root (`/dev/amp/m`).
+Identico su entrambi i modelli (il layout by-name della eMMC coincide):
+dd on-box per partizione → chmod → `adb pull` in `parts/<device>/`,
+più `boot0`/`boot1` eMMC. Richiede il demone root up; skip automatico
+dei file già presenti (resume-friendly).
+
+```sh
+cd dumper
+./dumpparts.sh 192.168.1.115:5555          # tutte le partizioni
+./dumpparts.sh 192.168.1.115:5555 p7 p8    # solo boot+system
+```
 
 ## Indirizzi kernel (misurati sul device — ground truth)
 

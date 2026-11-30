@@ -1,8 +1,11 @@
 # timroot — untethered root via ampservice RCE + gal3d permissive write
 
-Root persistente su TIM Box (UZW4010TIM, armeabi-v7a / kernel arm64 4.9.96,
-Android 8.0 API26) senza toccare partizioni firmate/dm-verity. Un APK
-installato in `/data` ripete la chain a ogni `BOOT_COMPLETED`.
+Root persistente su TIM Box (UZW4010TIM e DWT765TI "skipper", armeabi-v7a
+/ kernel arm64 4.9.96, Android 8.0 API26) senza toccare partizioni
+firmate/dm-verity. Un APK installato in `/data` ripete la chain a ogni
+`BOOT_COMPLETED`. Lo stesso APK gira invariato su entrambi i modelli: gli
+offset kernel usati dal plant sono identici (verificati su vmlinux
+estratto dal boot dump del DWT765TI).
 
 **STATO: FUNZIONANTE E STABILE (27 nov): boot -> chain -> permissive ->
 root shell uid=0 via fifo, zero spin, 15+ min video H264 senza crash.**

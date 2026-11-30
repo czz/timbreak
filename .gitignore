@@ -6,3 +6,4 @@ tethered/dbhook.so
 tethered/rcmd-multi
 timbox.conf
 debloat/pr*.xml
+dumper/parts/
