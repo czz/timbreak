@@ -155,6 +155,30 @@ cd untethered && ./build.sh   # produce timroot.apk
   (demone, patch kernel) — un factory reset o la disinstallazione
   dell'APK rimuove ogni traccia.
 
+## Magic keycodes (wizard — box nuovo/factory reset)
+
+Il wizard di setup TIM (`com.technicolor.android.skipper.setupwizard`,
+`PartnerPreSetupActivity` — la primissima schermata) tiene un buffer
+scorrevole degli ultimi 12 keycode e riconosce due varianti del Konami
+code, digitabili da telecomando, tastiera USB o CEC:
+
+```
+↑ ↑ ↓ ↓ ← → ← → 1 2 1 2   →  adb_enabled=1 (Global)
+↑ ↑ ↓ ↓ ← → ← → 2 1 2 1   →  skip wizard completo:
+                             device_provisioned=1,
+                             user_setup_complete=1,
+                             tv_user_setup_complete=1,
+                             setupwraith disabilitato
+```
+
+Su un box appena acceso basta la prima sequenza alla schermata di
+pairing: `adbd` parte subito (`service.adb.tcp.port=5555` è già in
+`default.prop` → ascolta su TCP appena `adb_enabled` va a 1). Resta
+solo il click OK sul dialog di autorizzazione RSA alla prima
+`adb connect`. Zero account TIM, zero wizard completato. La seconda
+sequenza marca il provisioning come fatto e porta direttamente alla
+home.
+
 ## Licenza e disclaimer
 
 Licenza MIT — vedi [LICENSE](LICENSE). Questo progetto è solo per uso
